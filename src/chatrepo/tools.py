@@ -1,0 +1,74 @@
+"""Read-only tools that let a model explore one repository snapshot.
+
+make_tools(report, root) returns six tools. Design rules:
+  * a path is served only if it is an exact key in report.tree (the allowlist);
+  * every result is capped, and tells the model what to call next;
+  * tools never raise: problems come back as strings that start with "Error:";
+  * every successful result starts with a [label] line, for the evidence ledger.
+"""
+import difflib
+from collections import Counter
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
+
+from langchain.tools import tool
+
+from chatrepo.inspector import build_outline
+from chatrepo.models import RepoReport
+
+# ---- limits (tune these from your LangSmith traces) --------------------------
+LIST_LIMIT = 60            # files listed before switching to a folder summary
+IMPORT_LIMIT = 30          # entries per import list
+DEPENDENCY_LIMIT = 60
+OUTLINE_CHARS = 3_000
+READ_MAX_LINES = 80
+READ_MAX_CHARS = 3_000
+LINE_CHARS = 300           # minified files have enormous lines
+GREP_MAX_HITS = 20
+GREP_PER_FILE = 3
+GREP_LINE_CHARS = 160
+
+
+# ---- the factory ---------------------------------------------------------------
+def make_tools(report: RepoReport, root: Path) -> list:
+    """Build the tools for one repository. `root` is the folder holding its files."""
+    root = Path(root).resolve()
+    tree = report.tree
+
+    @lru_cache(maxsize=256)
+    def lines_of(path: str) -> tuple[str, ...] | None:
+        """Lines of an allowed file, or None if it is binary or unreadable. Call only after the tree check."""
+        full = (root / path).resolve()
+        if not full.is_relative_to(root) or not full.is_file():     # defence in depth
+            return None
+        data = full.read_bytes()
+        if b"\0" in data[:4096]:
+            return None
+        return tuple(data.decode("utf-8", errors="replace").splitlines())
+
+    def bad_path(path: str) -> str:
+        return f"Error: '{path}' is not a file in this repository.{suggest(path, tree)}"
+
+    @tool
+    def list_files(prefix: str = "", suffix: str = "") -> str:
+        """List files in the repository, optionally only those whose path starts with `prefix`
+        (e.g. 'src/api/') and ends with `suffix` (e.g. '.py').
+        Use this to learn what exists and where. If there are many matches you get a summary of
+        sub-folders with file counts instead; call again with a longer prefix to drill down."""
+        prefix = clean_path(prefix)
+        matches = sorted(p for p in tree if p.startswith(prefix) and p.endswith(suffix))
+        label = f"[files:{prefix or '/'}]"
+        if not matches:
+            return f"{label}\nNo files match. Try a shorter prefix, or call list_files with no arguments."
+        total = len(matches)
+        if total <= LIST_LIMIT:
+            body = "\n".join(f"{p} ({tree[p]} bytes)" for p in matches)
+            return f"{label}\n{total} files\n{body}"
+        groups = Counter()
+        for p in matches:
+            head = p[len(prefix):].lstrip("/").split("/", 1)
+            groups[head[0] + "/" if len(head) > 1 else head[0]] += 1
+        shown = sorted(groups.items())[:LIST_LIMIT]
+        body = "\n".join(f"{name} ({n} files)" if name.endswith("/") else name for name, n in shown)
+        return (f"{label}\n{total} files match, so this is a summary of what is directly under the prefix. "
+                f"Call again with a longer prefix to see inside a folder.\n{body}")
