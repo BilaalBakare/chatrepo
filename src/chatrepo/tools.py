@@ -168,4 +168,31 @@ def make_tools(report: RepoReport, root: Path) -> list:
                 f"use a more specific term or path_prefix)") if omitted else ""
         return f"[grep:{text.strip()}]\n" + "\n".join(shown) + more
 
+    @tool
+    def read_file(path: str, start: int = 1, end: int | None = None) -> str:
+        """Read lines start..end (1-based, inclusive) of one repository file and return them with
+        line numbers. Use it after grep or get_outline has told you which file and lines matter.
+        At most about 80 lines are returned per call; the result says how to continue."""
+        path = clean_path(path)
+        if path not in tree:
+            return bad_path(path)
+        lines = lines_of(path)
+        if lines is None:
+            return f"Error: '{path}' is binary or unreadable."
+        total = len(lines)
+        if total == 0:
+            return f"[file:{path}]\nThe file is empty."
+        if start < 1 or start > total:
+            return f"Error: start must be between 1 and {total} for this file."
+        if end is not None and end < start:
+            return "Error: end must not be smaller than start."
+        stop = min(end if end is not None else total, total, start + READ_MAX_LINES - 1)
+        window = [f"{i}: {lines[i - 1][:LINE_CHARS]}" for i in range(start, stop + 1)]
+        kept, _ = cap_lines(window, READ_MAX_CHARS)
+        last = start + len(kept) - 1
+        tail = (f"\n(file has {total} lines; call again with start={last + 1} to continue)"
+                if last < total else f"\n(end of file; {total} lines)")
+        return f"[file:{path}:{start}-{last}]\n" + "\n".join(kept) + tail
+
+    return [list_files, get_imports, get_outline, get_dependencies, grep, read_file]
     
