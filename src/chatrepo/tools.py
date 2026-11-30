@@ -118,4 +118,22 @@ def make_tools(report: RepoReport, root: Path) -> list:
         more = f"\n(+{omitted} more definitions not shown; use read_file or grep)" if omitted else ""
         return f"[outline:{path}]\n" + "\n".join(kept) + more
 
+    @tool
+    def get_dependencies(contains: str = "") -> str:
+        """List the libraries the project depends on, with version requirements, as parsed from
+        requirements.txt, pyproject.toml and package.json. Pass `contains` to filter by name
+        (e.g. 'sql'). It does not say which manifest a dependency came from; use read_file on the
+        manifest if that matters."""
+        deps = report.dependencies
+        if not deps:
+            return ("[dependencies]\nNo dependencies were parsed (supported manifests: requirements.txt, "
+                    "pyproject.toml, package.json). Try read_file on a manifest.")
+        needle = contains.strip().lower()
+        items = sorted((n, v) for n, v in deps.items() if needle in n.lower())
+        if not items:
+            return f"[dependencies]\nNo dependency name contains '{contains}'. {len(deps)} dependencies exist in total."
+        lines = [f"{n} {v or ''}".strip() for n, v in items[:DEPENDENCY_LIMIT]]
+        more = f"\n(+{len(items) - DEPENDENCY_LIMIT} more; filter with `contains`)" if len(items) > DEPENDENCY_LIMIT else ""
+        return f"[dependencies]\n{len(items)} found\n" + "\n".join(lines) + more
+
     
