@@ -97,4 +97,25 @@ def make_tools(report: RepoReport, root: Path) -> list:
                 f"imported by ({len(importers)}):\n  {fmt(importers)}\n"
                 f"(Dynamic imports and imports of external packages are not listed.)")
 
+    @tool
+    def get_outline(path: str) -> str:
+        """List the classes and functions defined in a Python file, with line numbers and the first
+        line of each docstring. Cheaper than read_file: use it first to see what a file contains,
+        then read_file for the lines that matter. Python files only."""
+        path = clean_path(path)
+        if path not in tree:
+            return bad_path(path)
+        outline = report.outlines.get(path)
+        if outline is None and path.endswith(".py"):
+            lines = lines_of(path)
+            if lines is None:
+                return f"Error: '{path}' is binary or unreadable."
+            outline = build_outline("\n".join(lines))
+        if not outline:
+            return (f"[outline:{path}]\nNo outline available (outlines exist only for Python files with "
+                    f"classes or functions). Use read_file.")
+        kept, omitted = cap_lines(outline.splitlines(), OUTLINE_CHARS)
+        more = f"\n(+{omitted} more definitions not shown; use read_file or grep)" if omitted else ""
+        return f"[outline:{path}]\n" + "\n".join(kept) + more
+
     
