@@ -28,6 +28,38 @@ GREP_MAX_HITS = 20
 GREP_PER_FILE = 3
 GREP_LINE_CHARS = 160
 
+# ---- helpers (module level, so they can be tested alone) ---------------------
+def clean_path(raw: str) -> str:
+    """Undo common model sloppiness: whitespace, quotes or backticks, a leading './' or '/'.
+
+    Nothing else is normalised. The result is only ever used as a key into the tree.
+    """
+    p = raw.strip().strip("`'\"")
+    while p.startswith("./"):
+        p = p[2:]
+    return p.lstrip("/")
+
+
+def suggest(path: str, paths) -> str:
+    """Hint for the model after a bad path: same file name elsewhere, or the closest real paths."""
+    name = PurePosixPath(path).name
+    same_name = [p for p in paths if PurePosixPath(p).name == name] if name else []
+    close = difflib.get_close_matches(path, list(paths), n=3, cutoff=0.5)
+    options = list(dict.fromkeys(same_name[:3] + close))[:3]
+    if options:
+        return f" Did you mean: {', '.join(options)}?"
+    return " Use list_files or grep to find valid paths."
+
+
+def cap_lines(lines: list[str], max_chars: int) -> tuple[list[str], int]:
+    """Keep whole lines until the character budget runs out. Returns (kept, number omitted)."""
+    kept, used = [], 0
+    for line in lines:
+        if kept and used + len(line) + 1 > max_chars:
+            break
+        kept.append(line)
+        used += len(line) + 1
+    return kept, len(lines) - len(kept)
 
 # ---- the factory ---------------------------------------------------------------
 def make_tools(report: RepoReport, root: Path) -> list:
