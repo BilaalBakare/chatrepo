@@ -72,3 +72,29 @@ def make_tools(report: RepoReport, root: Path) -> list:
         body = "\n".join(f"{name} ({n} files)" if name.endswith("/") else name for name, n in shown)
         return (f"{label}\n{total} files match, so this is a summary of what is directly under the prefix. "
                 f"Call again with a longer prefix to see inside a folder.\n{body}")
+
+    @tool
+    def get_imports(path: str) -> str:
+        """Show which repository files a Python file imports, and which files import it.
+        Use this to understand how parts connect or what would be affected by a change.
+        Covers Python files only, and only imports that resolve to files inside this repository."""
+        path = clean_path(path)
+        if path not in tree:
+            return bad_path(path)
+        if not path.endswith(".py"):
+            return (f"[imports:{path}]\nThe import graph only covers Python files, so nothing is known "
+                    f"about this file's imports. Use read_file or grep instead.")
+        imports = sorted({b for a, b in report.edges if a == path})
+        importers = sorted({a for a, b in report.edges if b == path})
+
+        def fmt(items: list[str]) -> str:
+            if not items:
+                return "(none found)"
+            extra = f"\n  (+{len(items) - IMPORT_LIMIT} more)" if len(items) > IMPORT_LIMIT else ""
+            return "\n  ".join(items[:IMPORT_LIMIT]) + extra
+
+        return (f"[imports:{path}]\nimports ({len(imports)}):\n  {fmt(imports)}\n"
+                f"imported by ({len(importers)}):\n  {fmt(importers)}\n"
+                f"(Dynamic imports and imports of external packages are not listed.)")
+
+    
