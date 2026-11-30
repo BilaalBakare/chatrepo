@@ -136,4 +136,36 @@ def make_tools(report: RepoReport, root: Path) -> list:
         more = f"\n(+{len(items) - DEPENDENCY_LIMIT} more; filter with `contains`)" if len(items) > DEPENDENCY_LIMIT else ""
         return f"[dependencies]\n{len(items)} found\n" + "\n".join(lines) + more
 
+    @tool
+    def grep(text: str, path_prefix: str = "") -> str:
+        """Case-insensitive search for a literal string (not a regex) across repository files.
+        Returns 'path:line: content'. Start here when you do not know where something lives
+        (a function name, an error message, a setting). Restrict with `path_prefix` (e.g. 'src/').
+        Then use read_file on the interesting lines."""
+        needle = text.strip().lower()
+        if not needle:
+            return "Error: give a non-empty search string."
+        prefix = clean_path(path_prefix)
+        shown, total_hits, files_hit = [], 0, 0
+        for path in sorted(tree):
+            if not path.startswith(prefix):
+                continue
+            lines = lines_of(path)
+            if lines is None:
+                continue
+            hits = [(n, ln) for n, ln in enumerate(lines, 1) if needle in ln.lower()]
+            if not hits:
+                continue
+            files_hit += 1
+            total_hits += len(hits)
+            for n, ln in hits[:GREP_PER_FILE]:
+                if len(shown) < GREP_MAX_HITS:
+                    shown.append(f"{path}:{n}: {ln.strip()[:GREP_LINE_CHARS]}")
+        if not shown:
+            return f"[grep:{text.strip()}]\nNo matches. Try a shorter or different term."
+        omitted = total_hits - len(shown)
+        more = (f"\n(+{omitted} more matches across {files_hit} files not shown; "
+                f"use a more specific term or path_prefix)") if omitted else ""
+        return f"[grep:{text.strip()}]\n" + "\n".join(shown) + more
+
     
