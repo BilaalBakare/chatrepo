@@ -1,20 +1,13 @@
+import os
+from functools import lru_cache
+
 from git_context.pipeline.orchestrator import run_pipeline
-from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain.chat_models import init_chat_model
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
-async def build_context(url: str):
-    async for event in run_pipeline(url, token_budget=100000):
-        kind, data = event["event"], event["data"]
-        if kind == "error":
-            raise RuntimeError(data["message"])
-        if kind == "complete":
-            return data["content"], data["stats"]
-    raise RuntimeError("pipeline ended without a result")
-
-content, stats = await build_context()
-
-
+PROMPT_VERSION = 1            # bump when you edit the prompt; it goes in the cache key
+CONTEXT_BUDGET = 100_000
 
 OVERVIEW_SYSTEM = """\
 You are a senior engineer writing the "start here" overview of a software repository for a \
@@ -74,7 +67,6 @@ Before answering, silently check that every path you mention appears in the mate
 claim goes beyond it, and that a complete beginner could follow each sentence. Then output only \
 the overview: no preamble, no closing remarks and no questions.
 """
- 
 OVERVIEW_HUMAN = """\
  
 <repo_material>
@@ -83,13 +75,32 @@ OVERVIEW_HUMAN = """\
  
 Write the overview now. Follow your instructions exactly: use only the material above, mention \
 only paths that appear in it, and say so plainly when something isn't shown."""
- 
+
 overview_prompt = ChatPromptTemplate.from_messages([
     SystemMessage(content=OVERVIEW_SYSTEM),
     ("human", OVERVIEW_HUMAN),
 ])
 
-structured_prompt = overview_prompt.invoke({'context' : content})
+@lru_cache(maxsize=1)
+def get_model():
+    """Created on first use, not at import time."""
+    return init_chat_model(os.environ["MODEL_NAME"], max_tokens=4000)
 
-for chunk in model.stream(structured_prompt):
-    print(chunk.text, end="", flush=True)
+async def build_context(url: str, budget: int = CONTEXT_BUDGET) -> tuple[str, dict]:
+    async for event in run_pipeline(url, token_budget=budget, include_tests=False, include_docs=False):
+        kind, data = event["event"], event["data"]
+        if kind == "error":
+            raise RuntimeError(data["message"])
+        if kind == "complete":
+            return data["content"], data["stats"]
+    raise RuntimeError("pipeline ended without a result")
+
+async def generate_overview(context: str) -> str:
+    reply = await get_model().ainvoke(overview_prompt.invoke({"context": context}))
+    return reply.text
+
+async def stream_overview(context: str):
+    """Yield the overview in pieces, for a streaming UI."""
+    async for chunk in get_model().astream(overview_prompt.invoke({"context": context})):
+        if chunk.text:
+            yield chunk.text
