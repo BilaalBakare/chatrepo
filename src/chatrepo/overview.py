@@ -88,3 +88,8 @@ overview_prompt = ChatPromptTemplate.from_messages([
     SystemMessage(content=OVERVIEW_SYSTEM),
     ("human", OVERVIEW_HUMAN),
 ])
+
+structured_prompt = overview_prompt.invoke({'context' : content})
+
+for chunk in model.stream(structured_prompt):
+    print(chunk.text, end="", flush=True)
