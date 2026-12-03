@@ -95,12 +95,9 @@ async def build_context(url: str, budget: int = CONTEXT_BUDGET) -> tuple[str, di
             return data["content"], data["stats"]
     raise RuntimeError("pipeline ended without a result")
 
-async def generate_overview(context: str) -> str:
-    reply = await get_model().ainvoke(overview_prompt.invoke({"context": context}))
-    return reply.text
-
-async def stream_overview(context: str):
+async def stream_overview(repo_link: str):
     """Yield the overview in pieces, for a streaming UI."""
+    context = await build_context(repo_link)
     async for chunk in get_model().astream(overview_prompt.invoke({"context": context})):
         if chunk.text:
             yield chunk.text
