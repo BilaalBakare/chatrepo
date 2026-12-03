@@ -3,6 +3,23 @@ from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 from langgraph.checkpoint.memory import InMemorySaver
 import subprocess
+import logging
+
+class IgnoreUnsupportedSchemaKeyFilter(logging.Filter):
+    def filter(self, record: logging.LogRecord) -> bool:
+        return "is not supported in schema, ignoring" not in record.getMessage()
+
+
+schema_filter = IgnoreUnsupportedSchemaKeyFilter()
+
+for logger_name in (
+    "",
+    "langchain_google_genai",
+    "langchain_google_genai._function_utils",
+    "langchain_google_vertexai",
+    "langchain_google_vertexai.functions_utils",
+):
+    logging.getLogger(logger_name).addFilter(schema_filter)
 
 model = ChatGoogleGenerativeAI(model='gemini-3.5-flash-lite')
 
