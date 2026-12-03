@@ -51,3 +51,20 @@ agent = create_agent(
     system_prompt = SYSTEM_PROMPT,
     checkpointer = InMemorySaver()
 )
+
+config = {"configurable": {"thread_id": "interactive_chat_1"}}
+
+print("Chat started! Type 'quit' or 'exit' to stop.\n")
+
+while True:
+    user_input = input("You: ")
+    if user_input.lower() in ["quit", "exit"]:
+        print("Ending conversation.")
+        break
+        
+    response = await agent.ainvoke(
+        {"messages": [{"role": "user", "content": user_input}]},
+        config=config
+    )
+    
+    print(f"Agent: {response['messages'][-1].content[0]['text']}\n")
