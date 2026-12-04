@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>chatrepo · understand any GitHub repo</title>
+<meta name="description" content="Paste a GitHub link. Get a plain-English overview, then chat with the code.">
+<meta name="theme-color" content="#0b0d12">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="chatrepo · understand any GitHub repo">
+<meta property="og:description" content="Paste a GitHub link. Get a plain-English overview, then chat with the code.">
+<meta property="og:image" content="https://YOUR-DOMAIN/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+  // set the theme before first paint, so there is no flash
+  try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch (_) {}
+</script>
+<style>
+:root{
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --a1:#7c5cff; --a2:#22d3ee;
+}
+[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0b0d12; --surface:#11141b; --surface2:#171b24; --border:#232938;
+  --text:#e9ecf3; --muted:#8d95a9; --ring:rgba(124,92,255,.28); --danger:#ff6b81; --orb:.2;
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f5f6fb; --surface:#ffffff; --surface2:#f0f2f8; --border:#e2e5ef;
+  --text:#141722; --muted:#5d6579; --ring:rgba(124,92,255,.22); --danger:#d6336c; --orb:.14;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);
+  transition:background .3s,color .3s;-webkit-font-smoothing:antialiased}
+:focus-visible{outline:2px solid var(--a1);outline-offset:2px}
+
+/* living background */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.bg::before,.bg::after{content:"";position:absolute;width:60vmax;height:60vmax;border-radius:50%;
+  filter:blur(100px);opacity:var(--orb);animation:drift 26s ease-in-out infinite alternate}
+.bg::before{background:var(--a1);top:-30vmax;left:-20vmax}
+.bg::after{background:var(--a2);bottom:-35vmax;right:-25vmax;animation-delay:-9s}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.12)}}
+
+.top,.wrap,.foot{width:min(760px,100% - 40px);margin-inline:auto}
+.top{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none;font-weight:650;letter-spacing:-.01em}
+.logo{width:30px;height:30px;transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+.brand:hover .logo{transform:rotate(-10deg) scale(1.08)}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--border);
+  background:var(--surface);color:var(--muted);cursor:pointer;transition:color .2s,border-color .2s,transform .25s}
+.icon-btn:hover{color:var(--text);border-color:var(--a1);transform:rotate(15deg)}
+.icon-btn svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+[data-theme="dark"] .i-moon,[data-theme="light"] .i-sun{display:none}
+
+/* hero */
+.hero{padding:7vh 0 2rem;text-align:center;animation:rise .6s ease both}
+h1{font-size:clamp(2.1rem,6vw,3.3rem);line-height:1.08;letter-spacing:-.03em;margin:0 0 .5em}
+.grad{background:linear-gradient(120deg,var(--a1),var(--a2),var(--a1));background-size:200% auto;
+  -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+@keyframes shine{to{background-position:200% center}}
+.sub{color:var(--muted);margin:0 auto 2rem;max-width:34em}
+.field{display:flex;gap:8px;padding:6px;border:1px solid var(--border);background:var(--surface);border-radius:16px;
+  transition:border-color .2s,box-shadow .2s;text-align:left}
+.field:focus-within{border-color:var(--a1);box-shadow:0 0 0 4px var(--ring)}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--text);font:inherit;padding:12px 14px}
+.field input::placeholder{color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:0 22px;font:inherit;font-weight:600;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#7c5cff,#4f7cff);transition:transform .15s,box-shadow .2s,opacity .2s}
+.btn:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 10px 26px -10px var(--a1)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}
+.chip{border:1px solid var(--border);background:var(--surface);color:var(--muted);border-radius:999px;
+  padding:6px 14px;font:inherit;font-size:.88rem;cursor:pointer;transition:color .2s,border-color .2s,transform .15s}
+.chip:hover{color:var(--text);border-color:var(--a1);transform:translateY(-1px)}
+.error{color:var(--danger);margin:14px 0 0;font-size:.95rem}
+
+/* cards */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px;
+  margin:0 0 18px;animation:rise .5s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.status{display:flex;align-items:center;gap:16px}
+.status p{margin:2px 0 0;font-size:.9rem}
+.muted{color:var(--muted)}
+.spinner{width:28px;height:28px;flex:none;border-radius:50%;border:3px solid var(--border);
+  border-top-color:var(--a1);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade{animation:rise .4s ease both}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 16px}
+.pill{font-family:var(--mono);font-size:.85rem;color:var(--text);text-decoration:none;border:1px solid var(--border);
+  background:var(--surface);padding:6px 12px;border-radius:999px;transition:border-color .2s}
+.pill:hover{border-color:var(--a1)}
+.ghost{background:none;border:1px solid var(--border);color:var(--muted);border-radius:12px;padding:7px 14px;
+  font:inherit;font-size:.9rem;cursor:pointer;transition:color .2s,border-color .2s}
+.ghost:hover{color:var(--text);border-color:var(--a1)}
+
+/* markdown output */
+.prose h2{font-size:1.7rem;letter-spacing:-.02em;line-height:1.2;margin:0 0 .4em}
+.prose h3{font-size:1.1rem;margin:1.7em 0 .4em}
+.prose h4{font-size:1rem;margin:1.3em 0 .3em}
+.prose p{margin:.7em 0}
+.prose ul,.prose ol{padding-left:1.3em;margin:.7em 0}
+.prose li{margin:.3em 0}
+.prose strong{font-weight:650}
+.prose a{color:var(--a1)}
+.prose code{font-family:var(--mono);font-size:.87em;background:var(--surface2);border:1px solid var(--border);
+  padding:.1em .4em;border-radius:6px}
+.prose pre{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;overflow:auto}
+.prose pre code{background:none;border:0;padding:0}
+
+/* chat */
+.chat h2{font-size:1.05rem;margin:0 0 14px}
+.messages{max-height:min(60vh,520px);overflow-y:auto;padding-right:4px;scroll-behavior:smooth}
+.msg{display:flex;margin:12px 0;animation:rise .3s ease both}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:90%;padding:10px 15px;border-radius:16px;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.bot .bubble{background:var(--surface2);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg.user .bubble{background:linear-gradient(135deg,#7c5cff,#4f7cff);color:#fff;border-bottom-right-radius:4px;white-space:pre-wrap}
+.bubble.err{border-color:var(--danger)!important;color:var(--danger)}
+.bubble.prose>:first-child{margin-top:0}
+.bubble.prose>:last-child{margin-bottom:0}
+.dots{display:inline-flex;gap:5px;padding:6px 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:bounce 1.2s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.composer{display:flex;gap:8px;align-items:flex-end;margin-top:14px;padding:6px;border:1px solid var(--border);
+  border-radius:16px;background:var(--bg);transition:border-color .2s,box-shadow .2s}
+.composer:focus-within{border-color:var(--a1);box-shadow:0 0 0 4px var(--ring)}
+.composer textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;
+  padding:10px 12px;max-height:160px}
+.composer .btn{height:42px}
+.foot{padding:28px 0 40px;text-align:center;color:var(--muted);font-size:.85rem}
+
+@media (max-width:520px){.card{padding:20px}.field .btn{padding:0 16px}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<header class="top">
+  <a class="brand" href="/" aria-label="chatrepo home">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>
+      <rect width="64" height="64" rx="16" fill="#0b0d12"/>
+      <path d="M20 22L44 18M20 22L30 44M44 18L30 44M30 44L48 48" stroke="url(#lg)" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+      <circle cx="20" cy="22" r="6" fill="url(#lg)"/><circle cx="44" cy="18" r="6" fill="url(#lg)"/>
+      <circle cx="30" cy="44" r="6" fill="url(#lg)"/><circle cx="48" cy="48" r="5" fill="url(#lg)"/>
+    </svg>
+    <span>chatrepo</span>
+  </a>
+  <button id="theme" class="icon-btn" type="button" aria-label="Switch between light and dark mode" title="Switch theme">
+    <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+  </button>
+</header>
+
+<main class="wrap">
+  <section id="hero" class="hero">
+    <h1>Understand any repo<br><span class="grad">in plain English.</span></h1>
+    <p class="sub">Paste a public GitHub link. Get a clear overview, then ask the code anything.</p>
+    <form id="analyze" class="field" autocomplete="off">
+      <input id="url" type="url" inputmode="url" placeholder="https://github.com/owner/repo" aria-label="GitHub repository link" required>
+      <button id="go" class="btn" type="submit">Explore</button>
+    </form>
+    <div id="examples" class="chips"></div>
+    <p id="error" class="error" role="alert" hidden></p>
+  </section>
+
+  <section id="status" class="card status" hidden aria-live="polite">
+    <div class="spinner"></div>
+    <div>
+      <strong id="status-text">Cloning the repository…</strong>
+      <p class="muted">This usually takes about a minute. Larger repositories take longer.</p>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="result-head">
+      <a id="repo-link" class="pill" target="_blank" rel="noopener noreferrer"></a>
+      <button id="again" class="ghost" type="button">Explore another</button>
+    </div>
+    <article id="overview" class="card prose"></article>
+    <section class="card chat" aria-label="Chat about this repository">
+      <h2>Ask about this repo</h2>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <div id="suggest" class="chips"></div>
+      <form id="chat" class="composer">
+        <textarea id="msg" rows="1" maxlength="2000" placeholder="Ask anything about the code…" aria-label="Your question"></textarea>
+        <button id="send" class="btn" type="submit">Send</button>
+      </form>
+    </section>
+  </section>
+</main>
+
+<footer class="foot">Works with public repositories. Answers come from the repository's files and can still be wrong, so verify anything important.</footer>
+
+<script>
+(() => {
+  "use strict";
+  const API = "";   // same origin. If the frontend is hosted elsewhere, put the backend URL here and set CORS_ORIGINS on the server
+  const EXAMPLES = [
+    ["Findcrackeddevs", "https://github.com/BilaalBakare/Findcrackeddevs"],
+    ["itsdangerous", "https://github.com/pallets/itsdangerous"],
+  ];
+  const SUGGESTIONS = ["What are the main folders?", "How do I run it?", "Where should I start reading?"];
+  const STEPS = ["Cloning the repository…", "Mapping its structure…", "Reading the important files…",
+                 "Writing your overview…", "Still working. Big repositories take a little longer…"];
+
+  const $ = (s) => document.querySelector(s);
+  const root = document.documentElement;
+  const el = {
+    hero: $("#hero"), form: $("#analyze"), url: $("#url"), go: $("#go"), error: $("#error"), examples: $("#examples"),
+    status: $("#status"), statusText: $("#status-text"), result: $("#result"), repoLink: $("#repo-link"),
+    again: $("#again"), overview: $("#overview"), messages: $("#messages"), suggest: $("#suggest"),
+    chat: $("#chat"), msg: $("#msg"), send: $("#send"),
+  };
+  let repoId = null, sessionId = null, busy = false, statusTimer = null;
+
+  /* ---------- theme ---------- */
+  $("#theme").addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    root.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (_) {}
+    document.querySelector('meta[name="theme-color"]').content = next === "dark" ? "#0b0d12" : "#f5f6fb";
+  });
+
+  /* ---------- safe markdown: escape everything first, then add a few tags ---------- */
+  const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+                      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  function md(src) {
+    const codes = [];
+    const text = esc(String(src)).replace(/```[^\n]*\n([\s\S]*?)```/g, (_, c) => {
+      codes.push(c.replace(/\n$/, ""));
+      return `\u0000${codes.length - 1}\u0000`;
+    });
+    const inline = (s) => s
+      .replace(/`([^`\n]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[\s(])\*([^*\s][^*\n]*?)\*(?=$|[\s).,;:!?])/g, "$1<em>$2</em>")
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    const out = [];
+    let list = "";
+    const closeList = () => { if (list) { out.push(`</${list}>`); list = ""; } };
+    const openList = (tag) => { if (list !== tag) { closeList(); out.push(`<${tag}>`); list = tag; } };
+    for (const line of text.split("\n")) {
+      let m;
+      if (!line.trim()) { closeList(); continue; }
+      if ((m = line.match(/^\u0000(\d+)\u0000$/))) { closeList(); out.push(`<pre><code>${codes[+m[1]]}</code></pre>`); }
+      else if ((m = line.match(/^(#{1,4})\s+(.*)$/))) { closeList(); const n = Math.min(m[1].length + 1, 4); out.push(`<h${n}>${inline(m[2])}</h${n}>`); }
+      else if ((m = line.match(/^\s*[-*]\s+(.*)$/))) { openList("ul"); out.push(`<li>${inline(m[1])}</li>`); }
+      else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { openList("ol"); out.push(`<li>${inline(m[1])}</li>`); }
+      else { closeList(); out.push(`<p>${inline(line)}</p>`); }
+    }
+    closeList();
+    return out.join("");
+  }
+
+  /* ---------- api ---------- */
+  async function api(path, body, timeoutMs) {
+    let res;
+    try {
+      res = await fetch(API + path, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (e) {
+      if (e && (e.name === "TimeoutError" || e.name === "AbortError"))
+        throw new Error("That took too long. Try again, or try a smaller repository.");
+      throw new Error("Can't reach the server. Check your connection and try again.");
+    }
+    let data = null;
+    try { data = await res.json(); } catch (_) {}
+    if (!res.ok) throw new Error((data && typeof data.detail === "string" && data.detail) || `Something went wrong (${res.status}).`);
+    return data;
+  }
+
+  /* ---------- analyze ---------- */
+  const showError = (t) => { el.error.textContent = t; el.error.hidden = !t; };
+  function setStatus(t) { el.statusText.textContent = t; el.statusText.classList.remove("fade"); void el.statusText.offsetWidth; el.statusText.classList.add("fade"); }
+  function setLoading(on) {
+    el.go.disabled = on; el.url.disabled = on; el.status.hidden = !on;
+    clearInterval(statusTimer);
+    if (on) { let i = 0; setStatus(STEPS[0]); statusTimer = setInterval(() => setStatus(STEPS[Math.min(++i, STEPS.length - 1)]), 8000); }
+  }
+
+  EXAMPLES.forEach(([label, url]) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.addEventListener("click", () => { el.url.value = url; el.url.focus(); });
+    el.examples.appendChild(b);
+  });
+
+  el.form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const url = el.url.value.trim();
+    if (!/^https:\/\/github\.com\/[^/\s]+\/[^/\s]+/i.test(url)) return showError("Please paste a link like https://github.com/owner/repo");
+    showError(""); setLoading(true);
+    try { showResult(await api("/api/analyze", { url }, 180000)); }
+    catch (err) { showError(err.message); }
+    finally { setLoading(false); }
+  });
+
+  function showResult(data) {
+    repoId = data.repo_id; sessionId = null;
+    el.repoLink.textContent = data.name;
+    el.repoLink.href = "https://github.com/" + data.name;
+    el.overview.innerHTML = md(data.overview);
+    el.messages.innerHTML = ""; el.suggest.hidden = false;
+    addMsg("bot", "Ask me anything about this repository: where something lives, how it works, or how to run it.");
+    el.hero.hidden = true; el.result.hidden = false;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  el.again.addEventListener("click", () => {
+    el.result.hidden = true; el.hero.hidden = false; repoId = sessionId = null;
+    el.url.value = ""; el.url.focus();
+  });
+
+  /* ---------- chat ---------- */
+  function addMsg(role, content, { html = false, error = false } = {}) {
+    const wrap = document.createElement("div"); wrap.className = `msg ${role}`;
+    const bubble = document.createElement("div");
+    bubble.className = "bubble" + (html ? " prose" : "") + (error ? " err" : "");
+    if (html) bubble.innerHTML = content; else bubble.textContent = content;   // html is only ever md() output or constants
+    wrap.appendChild(bubble); el.messages.appendChild(wrap);
+    el.messages.scrollTop = el.messages.scrollHeight;
+    return wrap;
+  }
+  const typing = () => addMsg("bot", '<span class="dots"><i></i><i></i><i></i></span>', { html: true });
+  const autosize = () => { el.msg.style.height = "auto"; el.msg.style.height = Math.min(el.msg.scrollHeight, 160) + "px"; };
+
+  SUGGESTIONS.forEach((q) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = q;
+    b.addEventListener("click", () => { el.msg.value = q; el.chat.requestSubmit(); });
+    el.suggest.appendChild(b);
+  });
+
+  el.chat.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = el.msg.value.trim();
+    if (!text || busy || !repoId) return;
+    busy = true; el.send.disabled = true; el.suggest.hidden = true;
+    addMsg("user", text); el.msg.value = ""; autosize();
+    const t = typing();
+    try {
+      const data = await api("/api/chat", { repo_id: repoId, message: text, session_id: sessionId }, 90000);
+      sessionId = data.session_id; t.remove();
+      addMsg("bot", md(data.answer), { html: true });
+    } catch (err) {
+      t.remove(); addMsg("bot", err.message, { error: true });
+    } finally { busy = false; el.send.disabled = false; el.msg.focus(); }
+  });
+  el.msg.addEventListener("input", autosize);
+  el.msg.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); el.chat.requestSubmit(); }
+  });
+})();
+</script>
+</body>
+</html>
