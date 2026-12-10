@@ -108,15 +108,21 @@ checkpointer = InMemorySaver()                      # one store, thread ids keep
 async def get_or_create_repo(url: str) -> dict:
     owner, name = parse_link(url)
     repo_id = f"{owner}__{name}".lower()
-    async with locks[repo_id]:                      # two users asking for one repo run the work once
+    repo_url = f"https://github.com/{owner}/{name}"
+    async with locks[repo_id]:
         if repo_id in repos:
             return repos[repo_id]
         root = CACHE_DIR / repo_id
         if not root.exists():
             await asyncio.to_thread(_clone_snapshot, owner, name, root)
-        context, stats = await build_context(f"https://github.com/{owner}/{name}")
-        overview = await generate_overview(context)
-        repos[repo_id] = {"repo_id": repo_id, "name": f"{owner}/{name}", "root": root, "overview": overview}
+        overview, stats = await generate_overview(repo_url)
+        repos[repo_id] = {
+            "repo_id": repo_id,
+            "name": f"{owner}/{name}",
+            "root": root,
+            "overview": overview,
+            "stats": stats,
+        }
         return repos[repo_id]
 
 
