@@ -6,7 +6,7 @@ from langchain.chat_models import init_chat_model
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 
-PROMPT_VERSION = 1            # bump when you edit the prompt; it goes in the cache key
+PROMPT_VERSION = 1  # bump when you edit the prompt; it goes in the cache key
 CONTEXT_BUDGET = 100_000
 
 OVERVIEW_SYSTEM = """\
@@ -81,10 +81,12 @@ overview_prompt = ChatPromptTemplate.from_messages([
     ("human", OVERVIEW_HUMAN),
 ])
 
+
 @lru_cache(maxsize=1)
 def get_model():
     """Created on first use, not at import time."""
     return init_chat_model(os.environ["MODEL_NAME"], max_tokens=4000)
+
 
 async def build_context(url: str, budget: int = CONTEXT_BUDGET) -> tuple[str, dict]:
     async for event in run_pipeline(url, token_budget=budget, include_tests=False, include_docs=False):
@@ -95,9 +97,18 @@ async def build_context(url: str, budget: int = CONTEXT_BUDGET) -> tuple[str, di
             return data["content"], data["stats"]
     raise RuntimeError("pipeline ended without a result")
 
-async def stream_overview(repo_link: str):
+
+async def generate_overview(repo_link: str, budget: int = CONTEXT_BUDGET) -> tuple[str, dict]:
+    """Generate the full overview along with pipeline stats."""
+    context, stats = await build_context(repo_link, budget=budget)
+    response = await get_model().ainvoke(overview_prompt.invoke({"context": context}))
+    content = response.content if isinstance(response.content, str) else str(response.content)
+    return content, stats
+
+
+async def stream_overview(repo_link: str, budget: int = CONTEXT_BUDGET):
     """Yield the overview in pieces, for a streaming UI."""
-    context = await build_context(repo_link)
+    context, _ = await build_context(repo_link, budget=budget)
     async for chunk in get_model().astream(overview_prompt.invoke({"context": context})):
         if chunk.text:
             yield chunk.text
