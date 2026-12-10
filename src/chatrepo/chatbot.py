@@ -154,6 +154,41 @@ async def main() -> None:
         if user_input:
             print(f"Agent: {await ask(agent, user_input, 'dev')}\n")
 
+def _extract_chunk_text(msg) -> str:
+    content = getattr(msg, "content", "")
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and block.get("type") == "text":
+                parts.append(block.get("text", ""))
+        return "".join(parts)
+    return ""
+
+
+async def stream_ask(agent, question: str, thread_id: str):
+    """Yield answer text chunks as the agent runs."""
+    config = {"configurable": {"thread_id": thread_id}, "recursion_limit": RECURSION_LIMIT}
+    try:
+        async for chunk, metadata in agent.astream(
+            {"messages": [{"role": "user", "content": question}]},
+            config=config,
+            stream_mode="messages",
+        ):
+            # Skip tool outputs; only stream AI/model message chunks
+            if getattr(chunk, "type", "") == "tool":
+                continue
+            if metadata and metadata.get("langgraph_node") == "tools":
+                continue
+            text = _extract_chunk_text(chunk)
+            if text:
+                yield text
+    except GraphRecursionError:
+        yield "\n\nI ran out of steps on that one. Try a narrower question."
+
 
 if __name__ == "__main__":
     asyncio.run(main())
