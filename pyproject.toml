@@ -6,7 +6,17 @@ build-backend = "setuptools.build_meta"
 name = "chatrepo"
 version = "0.1.0"
 requires-python = ">=3.12"
-dependencies = ["pydantic", "python-dotenv", "langchain", "langchain-groq"]
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "python-dotenv",
+    "pydantic",
+    "langchain",
+    "langgraph",
+    "langchain-google-genai",
+    "langchain-mcp-adapters",
+    "gitcontextcli",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
