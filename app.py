@@ -9,6 +9,9 @@ import uuid
 from collections import defaultdict, deque
 from pathlib import Path
 
+
+import json
+from fastapi.responses import StreamingResponse
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,7 +21,7 @@ from pydantic import BaseModel, Field
 
 load_dotenv()
 
-from chatrepo.chatbot import ask, build_agent
+from chatrepo.chatbot import ask, build_agent, stream_ask
 from chatrepo.overview import build_context, generate_overview
 
 log = logging.getLogger("chatrepo")
@@ -186,13 +189,19 @@ async def chat(body: ChatIn, request: Request):
     if repo is None:
         raise HTTPException(404, "Unknown repository. Analyse it first.")
     session_id = body.session_id or uuid.uuid4().hex
-    try:
-        agent = await get_agent(repo)
-        answer = await ask(agent, body.message, thread_id=f"{body.repo_id}:{session_id}")
-    except Exception:
-        log.exception("chat failed")
-        raise HTTPException(500, "The assistant hit an error. Please try again.")
-    return {"answer": answer, "session_id": session_id}
+    thread_id = f"{body.repo_id}:{session_id}"
+
+    async def event_stream():
+        try:
+            agent = await get_agent(repo)
+            async for delta in stream_ask(agent, body.message, thread_id=thread_id):
+                yield json.dumps({"type": "token", "text": delta}) + "\n"
+            yield json.dumps({"type": "done", "session_id": session_id}) + "\n"
+        except Exception:
+            log.exception("chat failed")
+            yield json.dumps({"type": "error", "message": "The assistant hit an error. Please try again."}) + "\n"
+
+    return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
 
 # serve the frontend from the same process; must be registered LAST, after the API routes
