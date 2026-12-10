@@ -103,8 +103,7 @@ async def generate_overview(repo_link: str, budget: int = CONTEXT_BUDGET) -> tup
     """Generate the full overview along with pipeline stats."""
     context, stats = await build_context(repo_link, budget=budget)
     response = await get_model().ainvoke(overview_prompt.invoke({"context": context}))
-    content = response.content if isinstance(response.content, str) else str(response.content)
-    return content, stats
+    return response.text, stats
 
 
 async def stream_overview(repo_link: str, budget: int = CONTEXT_BUDGET):
