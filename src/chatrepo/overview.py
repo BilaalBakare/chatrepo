@@ -2,9 +2,10 @@ import os
 from functools import lru_cache
 
 from git_context.pipeline.orchestrator import run_pipeline
-from langchain.chat_models import init_chat_model
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
+
 
 PROMPT_VERSION = 1  # bump when you edit the prompt; it goes in the cache key
 CONTEXT_BUDGET = 100_000
@@ -85,7 +86,7 @@ overview_prompt = ChatPromptTemplate.from_messages([
 @lru_cache(maxsize=1)
 def get_model():
     """Created on first use, not at import time."""
-    return init_chat_model(os.environ["MODEL_NAME"], max_tokens=4000)
+    return ChatGoogleGenerativeAI(model='gemini-3.5-flash-lite')
 
 
 async def build_context(url: str, budget: int = CONTEXT_BUDGET) -> tuple[str, dict]:
