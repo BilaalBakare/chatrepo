@@ -494,12 +494,81 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
     busy = true; el.send.disabled = true; el.suggest.hidden = true;
     if (emptyEl) { emptyEl.remove(); emptyEl = null; }
     addMsg("user", text); el.msg.value = ""; autosize();
+
     const t = typing();
+    let botWrap = null;
+    let botBody = null;
+    let fullText = "";
+
+    const ensureBotBubble = () => {
+      if (botBody) return;
+      t.remove();
+      botWrap = document.createElement("div");
+      botWrap.className = "msg bot";
+      botWrap.insertAdjacentHTML("beforeend", LOGO);
+      botBody = document.createElement("div");
+      botBody.className = "bbody prose serif";
+      botWrap.appendChild(botBody);
+      el.messages.appendChild(botWrap);
+    };
+
     try {
-      const data = await api("/api/chat", { repo_id: repoId, message: text, session_id: sessionId }, 90000);
-      sessionId = data.session_id; t.remove(); addMsg("bot", md(data.answer), { html: true });
-    } catch (err) { t.remove(); addMsg("bot", err.message, { error: true }); }
-    finally { busy = false; el.send.disabled = false; el.msg.focus(); }
+      const res = await fetch(API + "/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repo_id: repoId, message: text, session_id: sessionId }),
+        signal: AbortSignal.timeout(90000),
+      });
+      if (!res.ok || !res.body) {
+        let data = null;
+        try { data = await res.json(); } catch (_) {}
+        throw new Error((data && typeof data.detail === "string" && data.detail) || `Something went wrong (${res.status}).`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (!line.trim()) continue;
+          const evt = JSON.parse(line);
+          if (evt.type === "token") {
+            fullText += evt.text;
+            ensureBotBubble();
+            botBody.textContent = fullText;
+            el.messages.scrollTop = el.messages.scrollHeight;
+          } else if (evt.type === "done") {
+            sessionId = evt.session_id;
+          } else if (evt.type === "error") {
+            throw new Error(evt.message);
+          }
+        }
+      }
+
+      if (buffer.trim()) {
+        const evt = JSON.parse(buffer);
+        if (evt.type === "token") fullText += evt.text;
+        else if (evt.type === "done") sessionId = evt.session_id;
+        else if (evt.type === "error") throw new Error(evt.message);
+      }
+
+      ensureBotBubble();
+      botBody.innerHTML = md(fullText || "I couldn't put together an answer. Try rephrasing the question.");
+      el.messages.scrollTop = el.messages.scrollHeight;
+    } catch (err) {
+      if (botWrap) botWrap.remove();
+      else t.remove();
+      addMsg("bot", err.message, { error: true });
+    } finally {
+      busy = false; el.send.disabled = false; el.msg.focus();
+    }
   });
   el.msg.addEventListener("input", autosize);
   el.msg.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); el.chat.requestSubmit(); } });
