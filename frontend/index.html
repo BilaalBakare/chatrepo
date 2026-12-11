@@ -357,7 +357,6 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
   const showError = (t) => { el.error.textContent = t; el.error.hidden = !t; };
   const chip = (label, onClick) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.addEventListener("click", onClick); return b; };
   const fill = (url) => { showError(""); el.url.value = url; el.url.focus(); };
-  EXAMPLES.forEach(([l, u]) => el.examples.appendChild(chip(l, () => fill(u))));
 
   (function typer() {
     if (reduced) return;
