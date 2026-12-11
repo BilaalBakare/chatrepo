@@ -227,8 +227,6 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
     <input id="url" type="url" inputmode="url" placeholder="https://github.com/owner/repo" aria-label="GitHub repository link" required>
     <button id="go" class="btn" type="submit">Explore</button>
   </form>
-  <div id="examples" class="chips rise" style="--i:4"></div>
-  <div id="recent" class="chips" hidden></div>
   <p id="error" class="error" role="alert" hidden></p>
   <ul class="how">
     <li class="rise" style="--i:5"><b>01</b><h3>Paste a link</h3><p>Any public GitHub repository.</p></li>
@@ -279,7 +277,6 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
 (() => {
   "use strict";
   const API = "";   // same origin. If the frontend is hosted elsewhere, put the backend URL here and set CORS_ORIGINS on the server
-  const EXAMPLES = [["Findcrackeddevs", "https://github.com/BilaalBakare/Findcrackeddevs"], ["itsdangerous", "https://github.com/pallets/itsdangerous"]];
   const HINTS = ["https://github.com/owner/repo", "https://github.com/pallets/click", "https://github.com/BilaalBakare/Findcrackeddevs"];
   const SUGGESTIONS = ["What are the main folders?", "How do I run it?", "Where should I start reading?"];
   const STEPS = [["Cloning the repository", 0], ["Reading its structure", 7000], ["Choosing what matters", 18000], ["Writing your overview", 32000]];
@@ -289,7 +286,7 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
   const $ = (s) => document.querySelector(s);
   const root = document.documentElement;
   const el = {
-    hero: $("#hero"), form: $("#analyze"), url: $("#url"), go: $("#go"), error: $("#error"), examples: $("#examples"), recent: $("#recent"),
+    hero: $("#hero"), form: $("#analyze"), url: $("#url"), go: $("#go"), error: $("#error"),
     status: $("#status"), statusName: $("#status-name"), steps: $("#steps"),
     work: $("#workspace"), overview: $("#overview"), toc: $("#toc"), meta: $("#meta"), repoLink: $("#repo-link"),
     messages: $("#messages"), suggest: $("#suggest"), chat: $("#chat"), msg: $("#msg"), send: $("#send"),
@@ -362,20 +359,6 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
   const fill = (url) => { showError(""); el.url.value = url; el.url.focus(); };
   EXAMPLES.forEach(([l, u]) => el.examples.appendChild(chip(l, () => fill(u))));
 
-  const loadRecent = () => { try { return JSON.parse(localStorage.getItem("recent") || "[]"); } catch (_) { return []; } };
-  function renderRecent() {
-    const r = loadRecent(); el.recent.innerHTML = ""; el.recent.hidden = !r.length;
-    if (!r.length) return;
-    const lab = document.createElement("span"); lab.className = "chips-label"; lab.textContent = "recent"; el.recent.appendChild(lab);
-    r.forEach((x) => el.recent.appendChild(chip(x.name, () => fill(x.url))));
-  }
-  function saveRecent(name, url) {
-    const r = [{ name, url }, ...loadRecent().filter((x) => x.url !== url)].slice(0, 4);
-    try { localStorage.setItem("recent", JSON.stringify(r)); } catch (_) {}
-    renderRecent();
-  }
-  renderRecent();
-
   (function typer() {
     if (reduced) return;
     let i = 0, n = 0, dir = 1;
@@ -424,7 +407,6 @@ h1 em{font-style:italic;font-weight:400;color:var(--muted)}
   /* ---------- result ---------- */
   function showResult(data, url) {
     repoId = data.repo_id; sessionId = null; overviewRaw = data.overview;
-    saveRecent(data.name, url);
     el.repoLink.textContent = data.name; el.repoLink.href = "https://github.com/" + data.name; el.repoLink.hidden = false;
 
     el.overview.innerHTML = md(data.overview);

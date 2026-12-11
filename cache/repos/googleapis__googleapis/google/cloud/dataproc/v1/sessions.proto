@@ -1,0 +1,1461 @@
+// Copyright 2026 Google LLC
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package google.cloud.dataproc.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/cloud/dataproc/v1/shared.proto";
+import "google/cloud/dataproc/v1/spark_common.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "cloud.google.com/go/dataproc/v2/apiv1/dataprocpb;dataprocpb";
+option java_multiple_files = true;
+option java_outer_classname = "SessionsProto";
+option java_package = "com.google.cloud.dataproc.v1";
+
+// The `SessionController` provides methods to manage interactive sessions.
+service SessionController {
+  option (google.api.default_host) = "dataproc.googleapis.com";
+  option (google.api.oauth_scopes) =
+      "https://www.googleapis.com/auth/cloud-platform,"
+      "https://www.googleapis.com/auth/dataproc,"
+      "https://www.googleapis.com/auth/dataproc.read-only";
+
+  // Create an interactive session asynchronously.
+  rpc CreateSession(CreateSessionRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{parent=projects/*/locations/*}/sessions"
+      body: "session"
+    };
+    option (google.api.method_signature) = "parent,session,session_id";
+    option (google.longrunning.operation_info) = {
+      response_type: "Session"
+      metadata_type: "google.cloud.dataproc.v1.SessionOperationMetadata"
+    };
+  }
+
+  // Gets the resource representation for an interactive session.
+  rpc GetSession(GetSessionRequest) returns (Session) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists interactive sessions.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/locations/*}/sessions"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Terminates the interactive session.
+  rpc TerminateSession(TerminateSessionRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{name=projects/*/locations/*/sessions/*}:terminate"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+    option (google.longrunning.operation_info) = {
+      response_type: "Session"
+      metadata_type: "google.cloud.dataproc.v1.SessionOperationMetadata"
+    };
+  }
+
+  // Deletes the interactive session resource. If the session is not in terminal
+  // state, it is terminated, and then deleted.
+  rpc DeleteSession(DeleteSessionRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      delete: "/v1/{name=projects/*/locations/*/sessions/*}"
+    };
+    option (google.api.method_signature) = "name";
+    option (google.longrunning.operation_info) = {
+      response_type: "Session"
+      metadata_type: "google.cloud.dataproc.v1.SessionOperationMetadata"
+    };
+  }
+
+  // Obtain high level information and list of Spark Applications corresponding
+  // to a session
+  rpc SearchSessionSparkApplications(SearchSessionSparkApplicationsRequest)
+      returns (SearchSessionSparkApplicationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=projects/*/locations/*/sessions/*}/sparkApplications:search"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Obtain high level information corresponding to a single Spark Application.
+  rpc AccessSessionSparkApplication(AccessSessionSparkApplicationRequest)
+      returns (AccessSessionSparkApplicationResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:access"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain list of spark jobs corresponding to a Spark Application.
+  rpc SearchSessionSparkApplicationJobs(
+      SearchSessionSparkApplicationJobsRequest)
+      returns (SearchSessionSparkApplicationJobsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchJobs"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain data corresponding to a spark job for a Spark Application.
+  rpc AccessSessionSparkApplicationJob(AccessSessionSparkApplicationJobRequest)
+      returns (AccessSessionSparkApplicationJobResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessJob"
+    };
+    option (google.api.method_signature) = "name,parent,job_id";
+  }
+
+  // Obtain data corresponding to stages for a Spark Application.
+  rpc SearchSessionSparkApplicationStages(
+      SearchSessionSparkApplicationStagesRequest)
+      returns (SearchSessionSparkApplicationStagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchStages"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain data corresponding to a spark stage attempts for a Spark
+  // Application.
+  rpc SearchSessionSparkApplicationStageAttempts(
+      SearchSessionSparkApplicationStageAttemptsRequest)
+      returns (SearchSessionSparkApplicationStageAttemptsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchStageAttempts"
+    };
+    option (google.api.method_signature) = "name,parent,stage_id";
+  }
+
+  // Obtain data corresponding to a spark stage attempt for a Spark Application.
+  rpc AccessSessionSparkApplicationStageAttempt(
+      AccessSessionSparkApplicationStageAttemptRequest)
+      returns (AccessSessionSparkApplicationStageAttemptResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessStageAttempt"
+    };
+    option (google.api.method_signature) =
+        "name,parent,stage_id,stage_attempt_id";
+  }
+
+  // Obtain data corresponding to tasks for a spark stage attempt for a Spark
+  // Application.
+  rpc SearchSessionSparkApplicationStageAttemptTasks(
+      SearchSessionSparkApplicationStageAttemptTasksRequest)
+      returns (SearchSessionSparkApplicationStageAttemptTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchStageAttemptTasks"
+    };
+    option (google.api.method_signature) =
+        "name,parent,stage_id,stage_attempt_id";
+  }
+
+  // Obtain data corresponding to executors for a Spark Application.
+  rpc SearchSessionSparkApplicationExecutors(
+      SearchSessionSparkApplicationExecutorsRequest)
+      returns (SearchSessionSparkApplicationExecutorsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchExecutors"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain executor summary with respect to a spark stage attempt.
+  rpc SearchSessionSparkApplicationExecutorStageSummary(
+      SearchSessionSparkApplicationExecutorStageSummaryRequest)
+      returns (SearchSessionSparkApplicationExecutorStageSummaryResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchExecutorStageSummary"
+    };
+    option (google.api.method_signature) =
+        "name,parent,stage_id,stage_attempt_id";
+  }
+
+  // Obtain data corresponding to SQL Queries for a Spark Application.
+  rpc SearchSessionSparkApplicationSqlQueries(
+      SearchSessionSparkApplicationSqlQueriesRequest)
+      returns (SearchSessionSparkApplicationSqlQueriesResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchSqlQueries"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain data corresponding to a particular SQL Query for a Spark
+  // Application.
+  rpc AccessSessionSparkApplicationSqlQuery(
+      AccessSessionSparkApplicationSqlQueryRequest)
+      returns (AccessSessionSparkApplicationSqlQueryResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessSqlQuery"
+    };
+    option (google.api.method_signature) = "name,parent,execution_id";
+  }
+
+  // Obtain Spark Plan Graph for a Spark Application SQL execution. Limits
+  // the number of clusters returned as part of the graph to 10000.
+  rpc AccessSessionSparkApplicationSqlSparkPlanGraph(
+      AccessSessionSparkApplicationSqlSparkPlanGraphRequest)
+      returns (AccessSessionSparkApplicationSqlSparkPlanGraphResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessSqlPlan"
+    };
+    option (google.api.method_signature) = "name,parent,execution_id";
+  }
+
+  // Obtain RDD operation graph for a Spark Application Stage. Limits
+  // the number of clusters returned as part of the graph to 10000.
+  rpc AccessSessionSparkApplicationStageRddOperationGraph(
+      AccessSessionSparkApplicationStageRddOperationGraphRequest)
+      returns (AccessSessionSparkApplicationStageRddOperationGraphResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessStageRddGraph"
+    };
+    option (google.api.method_signature) = "name,parent,stage_id";
+  }
+
+  // Obtain environment details for a Spark Application
+  rpc AccessSessionSparkApplicationEnvironmentInfo(
+      AccessSessionSparkApplicationEnvironmentInfoRequest)
+      returns (AccessSessionSparkApplicationEnvironmentInfoResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessEnvironmentInfo"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain summary of Jobs for a Spark Application
+  rpc SummarizeSessionSparkApplicationJobs(
+      SummarizeSessionSparkApplicationJobsRequest)
+      returns (SummarizeSessionSparkApplicationJobsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:summarizeJobs"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain summary of Stages for a Spark Application
+  rpc SummarizeSessionSparkApplicationStages(
+      SummarizeSessionSparkApplicationStagesRequest)
+      returns (SummarizeSessionSparkApplicationStagesResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:summarizeStages"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain summary of Tasks for a Spark Application Stage Attempt
+  rpc SummarizeSessionSparkApplicationStageAttemptTasks(
+      SummarizeSessionSparkApplicationStageAttemptTasksRequest)
+      returns (SummarizeSessionSparkApplicationStageAttemptTasksResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:summarizeStageAttemptTasks"
+    };
+    option (google.api.method_signature) =
+        "name,parent,stage_id,stage_attempt_id";
+  }
+
+  // Obtain summary of Executor Summary for a Spark Application
+  rpc SummarizeSessionSparkApplicationExecutors(
+      SummarizeSessionSparkApplicationExecutorsRequest)
+      returns (SummarizeSessionSparkApplicationExecutorsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:summarizeExecutors"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain data corresponding to Native SQL Queries for a Spark Application.
+  rpc SearchSessionSparkApplicationNativeSqlQueries(
+      SearchSessionSparkApplicationNativeSqlQueriesRequest)
+      returns (SearchSessionSparkApplicationNativeSqlQueriesResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:searchNativeSqlQueries"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+
+  // Obtain data corresponding to a particular Native SQL Query for a Spark
+  // Application.
+  rpc AccessSessionSparkApplicationNativeSqlQuery(
+      AccessSessionSparkApplicationNativeSqlQueryRequest)
+      returns (AccessSessionSparkApplicationNativeSqlQueryResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessNativeSqlQuery"
+    };
+    option (google.api.method_signature) = "name,parent,execution_id";
+  }
+
+  // Obtain data corresponding to Native Build Information for a Spark
+  // Application.
+  rpc AccessSessionSparkApplicationNativeBuildInfo(
+      AccessSessionSparkApplicationNativeBuildInfoRequest)
+      returns (AccessSessionSparkApplicationNativeBuildInfoResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=projects/*/locations/*/sessions/*/sparkApplications/*}:accessNativeBuildInfo"
+    };
+    option (google.api.method_signature) = "name,parent";
+  }
+}
+
+// A request to create a session.
+message CreateSessionRequest {
+  // Required. The parent resource where this session will be created.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. The interactive session to create.
+  Session session = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The ID to use for the session, which becomes the final component
+  // of the session's resource name.
+  //
+  // This value must be 4-63 characters. Valid characters
+  // are /[a-z][0-9]-/.
+  string session_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. A unique ID used to identify the request. If the service
+  // receives two
+  // [CreateSessionRequests](https://cloud.google.com/dataproc/docs/reference/rpc/google.cloud.dataproc.v1#google.cloud.dataproc.v1.CreateSessionRequest)s
+  // with the same ID, the second request is ignored, and the
+  // first [Session][google.cloud.dataproc.v1.Session] is created and stored in
+  // the backend.
+  //
+  // Recommendation: Set this value to a
+  // [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier).
+  //
+  // The value must contain only letters (a-z, A-Z), numbers (0-9),
+  // underscores (_), and hyphens (-). The maximum length is 40 characters.
+  string request_id = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A request to get the resource representation for a session.
+message GetSessionRequest {
+  // Required. The name of the session to retrieve.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+}
+
+// A request to list sessions in a project.
+message ListSessionsRequest {
+  // Required. The parent, which owns this collection of sessions.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. The maximum number of sessions to return in each response.
+  // The service may return fewer than this value.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous `ListSessions` call.
+  // Provide this token to retrieve the subsequent page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A filter for the sessions to return in the response.
+  //
+  // A filter is a logical expression constraining the values of various fields
+  // in each session resource. Filters are case sensitive, and may contain
+  // multiple clauses combined with logical operators (AND, OR).
+  // Supported fields are `session_id`, `session_uuid`, `state`, `create_time`,
+  // and `labels`.
+  //
+  // Example: `state = ACTIVE and create_time < "2023-01-01T00:00:00Z"`
+  // is a filter for sessions in an ACTIVE state that were created before
+  // 2023-01-01. `state = ACTIVE and labels.environment=production` is a filter
+  // for sessions in an ACTIVE state that have a production environment label.
+  //
+  // See https://google.aip.dev/assets/misc/ebnf-filtering.txt for a detailed
+  // description of the filter syntax and a list of supported comparators.
+  string filter = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A list of interactive sessions.
+message ListSessionsResponse {
+  // Output only. The sessions from the specified collection.
+  repeated Session sessions = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // A token, which can be sent as `page_token`, to retrieve the next page.
+  // If this field is omitted, there are no subsequent pages.
+  string next_page_token = 2;
+}
+
+// A request to terminate an interactive session.
+message TerminateSessionRequest {
+  // Required. The name of the session resource to terminate.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. A unique ID used to identify the request. If the service
+  // receives two
+  // [TerminateSessionRequest](https://cloud.google.com/dataproc/docs/reference/rpc/google.cloud.dataproc.v1#google.cloud.dataproc.v1.TerminateSessionRequest)s
+  // with the same ID, the second request is ignored.
+  //
+  // Recommendation: Set this value to a
+  // [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier).
+  //
+  // The value must contain only letters (a-z, A-Z), numbers (0-9),
+  // underscores (_), and hyphens (-). The maximum length is 40 characters.
+  string request_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A request to delete a session.
+message DeleteSessionRequest {
+  // Required. The name of the session resource to delete.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. A unique ID used to identify the request. If the service
+  // receives two
+  // [DeleteSessionRequest](https://cloud.google.com/dataproc/docs/reference/rpc/google.cloud.dataproc.v1#google.cloud.dataproc.v1.DeleteSessionRequest)s
+  // with the same ID, the second request is ignored.
+  //
+  // Recommendation: Set this value to a
+  // [UUID](https://en.wikipedia.org/wiki/Universally_unique_identifier).
+  //
+  // The value must contain only letters (a-z, A-Z), numbers (0-9),
+  // underscores (_), and hyphens (-). The maximum length is 40 characters.
+  string request_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A representation of a session.
+message Session {
+  option (google.api.resource) = {
+    type: "dataproc.googleapis.com/Session"
+    pattern: "projects/{project}/locations/{location}/sessions/{session}"
+  };
+
+  // The session state.
+  enum State {
+    // The session state is unknown.
+    STATE_UNSPECIFIED = 0;
+
+    // The session is created prior to running.
+    CREATING = 1;
+
+    // The session is running.
+    ACTIVE = 2;
+
+    // The session is terminating.
+    TERMINATING = 3;
+
+    // The session is terminated successfully.
+    TERMINATED = 4;
+
+    // The session is no longer running due to an error.
+    FAILED = 5;
+  }
+
+  // Historical state information.
+  message SessionStateHistory {
+    // Output only. The state of the session at this point in the session
+    // history.
+    State state = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Output only. Details about the state at this point in the session
+    // history.
+    string state_message = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Output only. The time when the session entered the historical state.
+    google.protobuf.Timestamp state_start_time = 3
+        [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+
+  // Identifier. The resource name of the session.
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // Output only. A session UUID (Unique Universal Identifier). The service
+  // generates this value when it creates the session.
+  string uuid = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The time when the session was created.
+  google.protobuf.Timestamp create_time = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The session configuration.
+  oneof session_config {
+    // Optional. Jupyter session config.
+    JupyterConfig jupyter_session = 4 [(google.api.field_behavior) = OPTIONAL];
+
+    // Optional. Spark connect session config.
+    SparkConnectConfig spark_connect_session = 17
+        [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // Output only. Runtime information about session execution.
+  RuntimeInfo runtime_info = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. A state of the session.
+  State state = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Session state details, such as the failure
+  // description if the state is `FAILED`.
+  string state_message = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The time when the session entered the current state.
+  google.protobuf.Timestamp state_time = 9
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The email address of the user who created the session.
+  string creator = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional. The labels to associate with the session.
+  // Label **keys** must contain 1 to 63 characters, and must conform to
+  // [RFC 1035](https://www.ietf.org/rfc/rfc1035.txt).
+  // Label **values** may be empty, but, if present, must contain 1 to 63
+  // characters, and must conform to [RFC
+  // 1035](https://www.ietf.org/rfc/rfc1035.txt). No more than 32 labels can be
+  // associated with a session.
+  map<string, string> labels = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Runtime configuration for the session execution.
+  RuntimeConfig runtime_config = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Environment configuration for the session execution.
+  EnvironmentConfig environment_config = 13
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The email address of the user who owns the session.
+  string user = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // Output only. Historical state information for the session.
+  repeated SessionStateHistory state_history = 15
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional. The session template used by the session.
+  //
+  // Only resource names, including project ID and location, are valid.
+  //
+  // Example:
+  // * `https://www.googleapis.com/compute/v1/projects/[project_id]/locations/[dataproc_region]/sessionTemplates/[template_id]`
+  // * `projects/[project_id]/locations/[dataproc_region]/sessionTemplates/[template_id]`
+  //
+  // The template must be in the same project and Dataproc region as the
+  // session.
+  string session_template = 16 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SessionTemplate"
+    }
+  ];
+}
+
+// Jupyter configuration for an interactive session.
+message JupyterConfig {
+  // Jupyter kernel types.
+  enum Kernel {
+    // The kernel is unknown.
+    KERNEL_UNSPECIFIED = 0;
+
+    // Python kernel.
+    PYTHON = 1;
+
+    // Scala kernel.
+    SCALA = 2;
+  }
+
+  // Optional. Kernel
+  Kernel kernel = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Display name, shown in the Jupyter kernelspec card.
+  string display_name = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Spark connect configuration for an interactive session.
+message SparkConnectConfig {}
+
+// A request to get the summary of Spark Applications
+message SearchSessionSparkApplicationsRequest {
+  // Required. The fully qualified name of the session to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID"
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. Maximum number of applications to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplications` call. Provide this token to retrieve the
+  // subsequent page.
+  string page_token = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A list of summary of Spark Applications
+message SearchSessionSparkApplicationsResponse {
+  // Output only. High level information corresponding to an application.
+  repeated SparkApplication spark_applications = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // page_token in a subsequent SearchSessionSparkApplicationsRequest.
+  string next_page_token = 2;
+}
+
+// A request to get the summary of a Spark Application
+message AccessSessionSparkApplicationRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+}
+
+// A summary of Spark Application
+message AccessSessionSparkApplicationResponse {
+  // Output only. High level information corresponding to an application.
+  ApplicationInfo application = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// A request to get the Jobs of a Spark Application
+message SearchSessionSparkApplicationJobsRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. List only jobs in the specific state.
+  optional JobExecutionStatus job_status = 3
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Maximum number of jobs to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // SearchSessionSparkApplicationJobs call. Provide this token to retrieve the
+  // subsequent page.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. List of Job IDs to filter by if provided.
+  repeated int64 job_ids = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A list of Jobs associated with a Spark Application.
+message SearchSessionSparkApplicationJobsResponse {
+  // Output only. Data corresponding to a spark job.
+  repeated JobData spark_application_jobs = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // page_token in a subsequent SearchSessionSparkApplicationJobsRequest.
+  string next_page_token = 2;
+}
+
+// A request to get details of a particular job associated with a Spark
+// Application
+message AccessSessionSparkApplicationJobRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Job ID to fetch data for.
+  int64 job_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Details of a particular job associated with Spark Application
+message AccessSessionSparkApplicationJobResponse {
+  // Output only. Data corresponding to a spark job.
+  JobData job_data = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// A request to get the Stages of a Spark Application
+message SearchSessionSparkApplicationStagesRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. List only stages in the given state.
+  StageStatus stage_status = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Maximum number of stages (paging based on stage_id) to return in
+  // each response. The service may return fewer than this. The default page
+  // size is 10; the maximum page size is 100.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationStages` call. Provide this token to retrieve
+  // the subsequent page.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The list of summary metrics fields to include. Empty list will
+  // default to skip all summary metrics fields. Example, if the response should
+  // include TaskQuantileMetrics, the request should have
+  // `task_quantile_metrics` in summary_metrics_mask field
+  google.protobuf.FieldMask summary_metrics_mask = 6
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. List of Stage IDs to filter by if provided.
+  repeated int64 stage_ids = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A list of stages associated with a Spark Application.
+message SearchSessionSparkApplicationStagesResponse {
+  // Output only. Data corresponding to a stage.
+  repeated StageData spark_application_stages = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // `page_token` in a subsequent `SearchSessionSparkApplicationStagesRequest`.
+  string next_page_token = 2;
+}
+
+// A request to get a list of Stage Attempts for a stage of a Spark Application
+message SearchSessionSparkApplicationStageAttemptsRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID for which attempts are to be fetched
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Maximum number of stage attempts (paging based on
+  // stage_attempt_id) to return in each response. The service may return fewer
+  // than this. The default page size is 10; the maximum page size is 100.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationStageAttempts` call. Provide this token to
+  // retrieve the subsequent page.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The list of summary metrics fields to include. Empty list will
+  // default to skip all summary metrics fields. Example, if the response should
+  // include TaskQuantileMetrics, the request should have
+  // `task_quantile_metrics` in summary_metrics_mask field
+  google.protobuf.FieldMask summary_metrics_mask = 6
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// A list of Stage Attempts for a Stage of a Spark Application.
+message SearchSessionSparkApplicationStageAttemptsResponse {
+  // Output only. Data corresponding to a stage attempts
+  repeated StageData spark_application_stage_attempts = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // `page_token` in a subsequent
+  // `SearchSessionSparkApplicationStageAttemptsRequest`.
+  string next_page_token = 2;
+}
+
+// A request to get a Stage Attempt for a stage of a Spark Application
+message AccessSessionSparkApplicationStageAttemptRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. Stage Attempt ID
+  int32 stage_attempt_id = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The list of summary metrics fields to include. Empty list will
+  // default to skip all summary metrics fields. Example, if the response should
+  // include TaskQuantileMetrics, the request should have
+  // `task_quantile_metrics` in summary_metrics_mask field
+  google.protobuf.FieldMask summary_metrics_mask = 6
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Stage Attempt for a Stage of a Spark Application
+message AccessSessionSparkApplicationStageAttemptResponse {
+  // Output only. Data corresponding to a stage.
+  StageData stage_data = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request to get tasks for a stage of a Spark Application
+message SearchSessionSparkApplicationStageAttemptTasksRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. Stage Attempt ID
+  int32 stage_attempt_id = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Maximum number of tasks to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 1000.
+  int32 page_size = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationStageAttemptTasks` call. Provide this token
+  // to retrieve the subsequent page.
+  string page_token = 8 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// List of tasks for a stage of a Spark Application
+message SearchSessionSparkApplicationStageAttemptTasksResponse {
+  // Output only. Data corresponding to tasks created by spark.
+  repeated TaskData spark_application_stage_attempt_tasks = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // `page_token` in a subsequent
+  // `SearchSessionSparkApplicationStageAttemptTasksRequest`.
+  string next_page_token = 2;
+}
+
+// Request to get executors for a Spark Application
+message SearchSessionSparkApplicationExecutorsRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. Filter to select whether active/ dead or all executors should be
+  // selected.
+  ExecutorStatus executor_status = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Maximum number of executors to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationExecutors` call. Provide this token to
+  // retrieve the subsequent page.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// List of Executors associated with a Spark Application.
+message SearchSessionSparkApplicationExecutorsResponse {
+  // Details about executors used by the application.
+  repeated ExecutorSummary spark_application_executors = 1;
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // `page_token` in a subsequent
+  // `SearchSessionSparkApplicationExecutorsRequest`.
+  string next_page_token = 2;
+}
+
+// Request to get executor summary with respect to a spark stage attempt.
+message SearchSessionSparkApplicationExecutorStageSummaryRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. Stage Attempt ID
+  int32 stage_attempt_id = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Maximum number of executors to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationExecutorStageSummary` call. Provide this
+  // token to retrieve the subsequent page.
+  string page_token = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// List of Executors associated with a Spark Application Stage.
+message SearchSessionSparkApplicationExecutorStageSummaryResponse {
+  // Details about executors used by the application stage.
+  repeated ExecutorStageSummary spark_application_stage_executors = 1;
+
+  // This token is included in the response if there are more
+  // results to fetch. To fetch additional results, provide this value as the
+  // `page_token` in a subsequent
+  // `SearchSessionSparkApplicationExecutorStageSummaryRequest`.
+  string next_page_token = 2;
+}
+
+// Request to get all queries for a Spark Application.
+message SearchSessionSparkApplicationSqlQueriesRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. Lists/ hides details of Spark plan nodes. True is set to list and
+  // false to hide.
+  bool details = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Enables/ disables physical plan description on demand
+  bool plan_description = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Maximum number of queries to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationSqlQueries` call. Provide this token to
+  // retrieve the subsequent page.
+  string page_token = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. List of Spark Connect operation IDs to filter by if provided.
+  repeated string operation_ids = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// List of all queries for a Spark Application.
+message SearchSessionSparkApplicationSqlQueriesResponse {
+  // Output only. SQL Execution Data
+  repeated SqlExecutionUiData spark_application_sql_queries = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  //  results to fetch. To fetch additional results, provide this value as the
+  //  `page_token` in a subsequent
+  //  `SearchSessionSparkApplicationSqlQueriesRequest`.
+  string next_page_token = 2;
+}
+
+// Request to get a specific query for a Spark Application.
+message AccessSessionSparkApplicationSqlQueryRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Execution ID
+  int64 execution_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Lists/ hides details of Spark plan nodes. True is set to list and
+  // false to hide.
+  bool details = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Enables/ disables physical plan description on demand
+  bool plan_description = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Details of a query for a Spark Application
+message AccessSessionSparkApplicationSqlQueryResponse {
+  // SQL Execution Data
+  SqlExecutionUiData execution_data = 1;
+}
+
+// Request SparkPlanGraph for an execution
+message AccessSessionSparkApplicationSqlSparkPlanGraphRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Execution ID
+  int64 execution_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SparkPlanGraph for a Spark Application execution limited to maximum 10000
+// clusters.
+message AccessSessionSparkApplicationSqlSparkPlanGraphResponse {
+  // SparkPlanGraph for a Spark Application execution.
+  SparkPlanGraph spark_plan_graph = 1;
+}
+
+// Request to get RDD operation graph for a Spark Application Stage
+message AccessSessionSparkApplicationStageRddOperationGraphRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RDD operation graph for a Spark Application Stage limited to maximum 10000
+// clusters.
+message AccessSessionSparkApplicationStageRddOperationGraphResponse {
+  // RDD operation graph for a Spark Application Stage.
+  RddOperationGraph rdd_operation_graph = 1;
+}
+
+// Request to get environment details of a Spark Application.
+message AccessSessionSparkApplicationEnvironmentInfoRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+}
+
+// Environment details of a Spark Application.
+message AccessSessionSparkApplicationEnvironmentInfoResponse {
+  // Details about the Environment that the application is running in.
+  ApplicationEnvironmentInfo application_environment_info = 1;
+}
+
+// Request to get summary of a Spark Application Jobs.
+message SummarizeSessionSparkApplicationJobsRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. List of Job IDs to filter by if provided.
+  repeated int64 job_ids = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Summary of a Spark Application jobs.
+message SummarizeSessionSparkApplicationJobsResponse {
+  // Summary of a Spark Application Jobs
+  JobsSummary jobs_summary = 1;
+}
+
+// Request to get summary of a Spark Application Stages.
+message SummarizeSessionSparkApplicationStagesRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. List of Stage IDs to filter by if provided.
+  repeated int64 stage_ids = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Summary of a Spark Application stages.
+message SummarizeSessionSparkApplicationStagesResponse {
+  // Summary of a Spark Application Stages
+  StagesSummary stages_summary = 1;
+}
+
+// Request to get summary of tasks for a Spark Application Stage Attempt.
+message SummarizeSessionSparkApplicationStageAttemptTasksRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Stage ID
+  int64 stage_id = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. Stage Attempt ID
+  int32 stage_attempt_id = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Summary of tasks for a Spark Application stage attempt.
+message SummarizeSessionSparkApplicationStageAttemptTasksResponse {
+  // Summary of tasks for a Spark Application Stage Attempt
+  StageAttemptTasksSummary stage_attempt_tasks_summary = 1;
+}
+
+// Request to get consolidated summary of executors for a Spark Application.
+message SummarizeSessionSparkApplicationExecutorsRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+}
+
+// Consolidated summary of executors for a Spark Application.
+message SummarizeSessionSparkApplicationExecutorsResponse {
+  // Spark Application Id
+  string application_id = 1;
+
+  // Consolidated summary for active executors.
+  ConsolidatedExecutorSummary active_executor_summary = 2;
+
+  // Consolidated summary for dead executors.
+  ConsolidatedExecutorSummary dead_executor_summary = 3;
+
+  // Overall consolidated summary for all executors.
+  ConsolidatedExecutorSummary total_executor_summary = 4;
+}
+
+// Request to get all Native queries for a Spark Application.
+message SearchSessionSparkApplicationNativeSqlQueriesRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Optional. Maximum number of queries to return in each response.
+  // The service may return fewer than this.
+  // The default page size is 10; the maximum page size is 100.
+  int32 page_size = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token received from a previous
+  // `SearchSessionSparkApplicationNativeSqlQueries` call. Provide this token to
+  // retrieve the subsequent page.
+  string page_token = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// List of all Native queries for a Spark Application.
+message SearchSessionSparkApplicationNativeSqlQueriesResponse {
+  // Output only. Native SQL Execution Data
+  repeated NativeSqlExecutionUiData spark_application_native_sql_queries = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // This token is included in the response if there are more
+  //  results to fetch. To fetch additional results, provide this value as the
+  //  `page_token` in a subsequent
+  //  `SearchSessionSparkApplicationNativeSqlQueriesRequest`.
+  string next_page_token = 2;
+}
+
+// Request to get a specific native query for a Spark Application.
+message AccessSessionSparkApplicationNativeSqlQueryRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+
+  // Required. Execution ID
+  int64 execution_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// Details of a native query for a Spark Application
+message AccessSessionSparkApplicationNativeSqlQueryResponse {
+  // Native SQL Execution Data
+  NativeSqlExecutionUiData execution_data = 1;
+}
+
+// Request to get a specific native build information for a Spark Application.
+message AccessSessionSparkApplicationNativeBuildInfoRequest {
+  // Required. The fully qualified name of the spark application to retrieve
+  // in the format
+  // "projects/PROJECT_ID/locations/DATAPROC_REGION/sessions/SESSION_ID/sparkApplications/APPLICATION_ID"
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/SparkApplication"
+    }
+  ];
+
+  // Required. Parent (Session) resource reference.
+  string parent = 2 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "dataproc.googleapis.com/Session"
+    }
+  ];
+}
+
+// Details of a native build info for a Spark Application
+message AccessSessionSparkApplicationNativeBuildInfoResponse {
+  // Native Build Info Data
+  NativeBuildInfoUiData execution_data = 1;
+}
