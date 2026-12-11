@@ -90,7 +90,7 @@ ambiguous, answer the most likely reading and say which one you assumed.
 # ---------- importable API (this is what app.py uses) ----------
 @lru_cache(maxsize=1)
 def get_model() -> ChatGoogleGenerativeAI:
-    return ChatGoogleGenerativeAI(model=CHAT_MODEL)
+    return ChatGoogleGenerativeAI(model=CHAT_MODEL, thinking_level="low")
 
 
 async def build_agent(repo: str, root: Path, checkpointer):
